@@ -14,8 +14,15 @@ import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 
 const LF = 10;
 
+// The grader mounts the case at /input and collects /output, and names both
+// mounts in the environment (MAKEFUN_INPUT_DIR=/input in its containers; a
+// host directory under its process driver). Reading the mounts through the
+// environment with the container paths as fallback works on every driver.
+const INPUT_DIR = process.env.MAKEFUN_INPUT_DIR || "/input";
+const OUTPUT_DIR = process.env.MAKEFUN_OUTPUT_DIR || "/output";
+
 function findInput() {
-  const names = readdirSync("/input");
+  const names = readdirSync(INPUT_DIR);
   let name = "";
   for (const n of names) {
     if (n.endsWith(".in")) {
@@ -220,7 +227,7 @@ function selectTop(buf, ent, distinct) {
 
 function main() {
   const { name, id } = findInput();
-  const buf = readFileSync("/input/" + name);
+  const buf = readFileSync(INPUT_DIR + "/" + name);
   const { ent, distinct } = countLines(buf);
   const winners = selectTop(buf, ent, distinct);
 
@@ -245,12 +252,12 @@ function main() {
     out[pos++] = LF;
   }
 
-  const outPath = "/output/" + id + ".out";
+  const outPath = OUTPUT_DIR + "/" + id + ".out";
   try {
     writeFileSync(outPath, out);
   } catch (err) {
     if (err.code === "ENOENT") {
-      mkdirSync("/output", { recursive: true });
+      mkdirSync(OUTPUT_DIR, { recursive: true });
       writeFileSync(outPath, out);
     } else {
       throw err;
